@@ -1,4 +1,5 @@
 import { notify } from "./fcm.js";
+import { checkFreelas } from "./freelas.js";
 import { buildDiff, fromApi, fromPush, gh, redact, validSignature } from "./github.js";
 import { summarize } from "./groq.js";
 import { HttpError, json, safeEqual } from "./http.js";
@@ -25,6 +26,13 @@ export default {
       if (!err.status) console.error(err);
       return json({ error: err.status ? err.message : "Erro interno do servidor" }, err.status || 500);
     }
+  },
+
+  // Cron de 3h: avisa o tópico "freelas" quando o Gist muda.
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(
+      checkFreelas(env).catch((err) => console.error("Freelas agendado falhou:", err.message)),
+    );
   },
 };
 

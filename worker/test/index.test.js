@@ -57,11 +57,18 @@ let env;
 let calls;
 let groqStatus;
 let pending;
+let gistBody;
+let fcmStatus;
 
 beforeEach(() => {
   calls = [];
   pending = [];
   groqStatus = 200;
+  fcmStatus = 200;
+  gistBody = {
+    updated_at: "2026-12-09T17:30:00-03:00",
+    items: [{ id: "804087" }, { id: "804005" }],
+  };
   env = {
     DB: fakeD1(),
     APP_KEY: "chave",
@@ -76,6 +83,7 @@ beforeEach(() => {
       private_key: privateKey.export({ type: "pkcs8", format: "pem" }),
     }),
   };
+  env.FIREBASE_SERVICE_ACCOUNT = env.FCM_SERVICE_ACCOUNT;
 
   globalThis.fetch = async (input, init = {}) => {
     const url = new URL(input);
@@ -86,7 +94,8 @@ beforeEach(() => {
       return reply({ choices: [{ message: { content: "Resumo da mudança." } }] }, groqStatus);
     }
     if (url.host === "oauth2.googleapis.com") return reply({ access_token: "tok", expires_in: 3600 });
-    if (url.host === "fcm.googleapis.com") return reply({ name: "ok" });
+    if (url.host === "fcm.googleapis.com") return reply({ name: "ok" }, fcmStatus);
+    if (url.host === "gist.githubusercontent.com") return reply(gistBody);
     if (url.pathname === "/orgs/Decartada/repos") {
       return reply([
         { name: "app", default_branch: "main" },
@@ -150,6 +159,12 @@ function push(overrides = {}, secret = "segredo") {
 }
 
 const to = (host) => calls.filter((c) => new URL(c.url).host === host);
+
+async function cron() {
+  const jobs = [];
+  await worker.scheduled({ cron: "0 */3 * * *" }, env, { waitUntil: (p) => jobs.push(p) });
+  await Promise.all(jobs);
+}
 
 test("API exige a chave do app", async () => {
   assert.equal((await call("/api/feed", { key: "errada" })).status, 401);
@@ -269,4 +284,51 @@ test("cadastro, lista e remoção de sites", async () => {
 
   const { id } = (await call("/api/sites")).data.sites[0];
   assert.deepEqual((await call(`/api/sites/${id}`, { method: "DELETE" })).data.sites, []);
+});
+
+test("cron avisa freelas uma vez e guarda updated_at", async () => {
+  await cron();
+  assert.equal(to("fcm.googleapis.com").length, 1);
+
+  const msg = JSON.parse(to("fcm.googleapis.com")[0].body).message;
+  assert.equal(msg.topic, "freelas");
+  assert.equal(msg.notification, undefined); // data-only
+  assert.equal(msg.data.title, "Novas oportunidades — CARTADA");
+  assert.equal(msg.data.count, "2");
+  assert.equal(msg.data.updated_at, "2026-12-09T17:30:00-03:00");
+
+  const state = await env.DB.prepare("SELECT updated_at FROM freelas_state WHERE id = 1").first();
+  assert.equal(state.updated_at, "2026-12-09T17:30:00-03:00");
+
+  await cron(); // mesmo updated_at: silêncio
+  assert.equal(to("fcm.googleapis.com").length, 1);
+});
+
+test("cron conta só ids novos e não grava quando o FCM falha", async () => {
+  await cron();
+  const before = to("fcm.googleapis.com").length;
+
+  gistBody = {
+    updated_at: "2026-12-09T18:00:00-03:00",
+    items: [{ id: "804087" }, { id: "804005" }, { id: "804196" }],
+  };
+  fcmStatus = 500;
+  await cron();
+  assert.equal(to("fcm.googleapis.com").length, before + 1);
+  const kept = await env.DB.prepare("SELECT updated_at FROM freelas_state WHERE id = 1").first();
+  assert.equal(kept.updated_at, "2026-12-09T17:30:00-03:00");
+
+  fcmStatus = 200;
+  await cron();
+  const sent = JSON.parse(to("fcm.googleapis.com").at(-1).body).message;
+  assert.equal(sent.data.count, "1");
+  const updated = await env.DB.prepare("SELECT updated_at FROM freelas_state WHERE id = 1").first();
+  assert.equal(updated.updated_at, "2026-12-09T18:00:00-03:00");
+});
+
+test("cron sem FIREBASE_SERVICE_ACCOUNT não trava nem envia", async () => {
+  env.FIREBASE_SERVICE_ACCOUNT = undefined;
+  await cron();
+  assert.equal(to("fcm.googleapis.com").length, 0);
+  assert.equal(await env.DB.prepare("SELECT updated_at FROM freelas_state WHERE id = 1").first(), null);
 });

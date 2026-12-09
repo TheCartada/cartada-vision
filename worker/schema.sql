@@ -30,3 +30,10 @@ CREATE TABLE IF NOT EXISTS meta (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+-- Última versão do Gist de freelas já avisada (uma linha só)
+CREATE TABLE IF NOT EXISTS freelas_state (
+  id         INTEGER PRIMARY KEY CHECK (id = 1),
+  updated_at TEXT NOT NULL,
+  item_ids   TEXT NOT NULL DEFAULT '[]'
+);

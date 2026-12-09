@@ -46,6 +46,26 @@ async function accessToken(account) {
   return cache.token;
 }
 
+/** Envia uma mensagem data-only para um tópico (o app mostra o aviso local). */
+export async function sendToTopic(account, { topic, data }) {
+  const res = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${await accessToken(account)}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      message: {
+        topic,
+        data,
+        android: { priority: "HIGH" },
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`FCM respondeu ${res.status}`);
+  return true;
+}
+
 /** Envia para todos os celulares inscritos no tópico "commits". */
 export async function notify(env, { title, body, repo, sha }) {
   if (!env.FCM_SERVICE_ACCOUNT) return false; // avisos ainda não configurados

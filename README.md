@@ -30,6 +30,11 @@ push no GitHub ──webhook da org──► Worker (Cloudflare) ──► Groq 
    ```bash
    node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
    ```
+4. **Firebase (aviso de freelas):** console do Firebase → Configurações do projeto → Contas de serviço → **Gerar nova chave privada**. Guarde o JSON; ele vira o segredo abaixo.
+   ```bash
+   npx wrangler secret put FIREBASE_SERVICE_ACCOUNT   # cole o JSON inteiro
+   ```
+   O Worker confere o Gist de freelas a cada 3 horas e avisa o tópico `freelas`. Sem esse segredo, o cron só registra um erro no log.
 
 ## 2. Servidor
 

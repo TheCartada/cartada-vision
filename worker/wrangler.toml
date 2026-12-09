@@ -2,6 +2,10 @@ name = "mural-decartada"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
 
+# Aviso de freelas novos: confere o Gist a cada 3 horas.
+[triggers]
+crons = ["0 */3 * * *"]
+
 [vars]
 # Nome exato da organização, como aparece em github.com/NOME
 GITHUB_ORG = "TheCartada"
