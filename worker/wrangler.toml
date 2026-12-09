@@ -1,0 +1,16 @@
+name = "mural-decartada"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Nome exato da organização, como aparece em github.com/NOME
+GITHUB_ORG = "TheCartada"
+# Se a Groq desligar este modelo, é só trocar aqui e publicar de novo
+GROQ_MODEL = "openai/gpt-oss-20b"
+# "true" = cada push novo já chega resumido. Commits antigos só são resumidos ao tocar.
+AUTO_SUMMARY = "true"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mural"
+database_id = "d826a566-75d8-4a3d-ba7d-a46bcf420d6d"

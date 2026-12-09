@@ -1,0 +1,18 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env
+
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+.idea/
+
+# Chave privada do Firebase: NUNCA vai para o repositório
+*adminsdk*.json
+*service-account*.json
+# Config do Firebase (contém chave de API): fica fora do Git; no CI vem do secret
+android/app/google-services.json
