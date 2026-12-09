@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -8,6 +10,22 @@ plugins {
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
+
+// Assinatura de release: android/keystore.properties (fora do Git) ou variáveis de ambiente.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun secret(environment: String, property: String): String? =
+    System.getenv(environment)?.takeIf { it.isNotBlank() }
+        ?: keystoreProperties.getProperty(property)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = secret("KEYSTORE_FILE", "storeFile")?.let { rootProject.file(it) }
+val canSignRelease = releaseStoreFile?.exists() == true &&
+    secret("KEYSTORE_PASSWORD", "storePassword") != null &&
+    secret("KEY_ALIAS", "keyAlias") != null &&
+    secret("KEY_PASSWORD", "keyPassword") != null
 
 android {
     namespace = "com.decartada.mural"
@@ -23,6 +41,31 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    signingConfigs {
+        if (canSignRelease) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = secret("KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = secret("KEY_ALIAS", "keyAlias")
+                keyPassword = secret("KEY_PASSWORD", "keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (canSignRelease) signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    lint {
+        // Falso positivo em app só-Compose (não usamos Fragments).
+        disable += "InvalidFragmentVersionForActivityResult"
     }
 
     compileOptions {

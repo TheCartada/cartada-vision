@@ -16,3 +16,8 @@ android/local.properties
 *service-account*.json
 # Config do Firebase (contém chave de API): fica fora do Git; no CI vem do secret
 android/app/google-services.json
+
+# Assinatura de release: nunca versionar
+keystore.properties
+*.jks
+*.keystore
