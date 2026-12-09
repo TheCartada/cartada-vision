@@ -11,7 +11,7 @@ package com.decartada.mural
 object UpdateConfig {
 
     const val REPO_OWNER = "TheCartada"
-    const val REPO_NAME = "mural-decartada"
+    const val REPO_NAME = "cartada-vision"
 
     fun isConfigured(): Boolean =
         REPO_OWNER.isNotBlank() &&

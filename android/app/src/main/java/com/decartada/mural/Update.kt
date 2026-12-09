@@ -37,7 +37,7 @@ class UpdateChecker(private val context: Context) {
         val request = Request.Builder()
             .url(UpdateConfig.latestReleaseUrl)
             .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "mural-decartada")
+            .header("User-Agent", "cartada-vision")
             .build()
 
         client.newCall(request).execute().use { response ->
@@ -83,7 +83,7 @@ class UpdateChecker(private val context: Context) {
         return withContext(Dispatchers.IO) {
             val request = Request.Builder()
                 .url(url)
-                .header("User-Agent", "mural-decartada")
+                .header("User-Agent", "cartada-vision")
                 .build()
 
             client.newCall(request).execute().use { response ->
